@@ -1,98 +1,68 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useState } from 'react';
+import { View, Text, TextInput, TouchableOpacity, StyleSheet } from 'react-native';
+import { buscarCodigoPostal } from '../services/api';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+export default function Index() {
+  const [cep, setCep] = useState('');
+  const [datos, setDatos] = useState<any>(null);
+  const [error, setError] = useState('');
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+  const buscar = async () => {
+    setError('');
+    setDatos(null);
+
+    if (cep.length !== 8) {
+      setError('Código postal no encontrado');
+      return;
+    }
+
+    try {
+      const res = await buscarCodigoPostal(cep);
+      if (res.erro) {
+        setError('Código postal no encontrado');
+      } else {
+        setDatos(res);
+      }
+    } catch {
+      setError('Código postal no encontrado');
+    }
+  };
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+    <View style={styles.box}>
+      <Text style={styles.titulo}>Buscar Código Postal</Text>
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
+      <TextInput
+        style={styles.input}
+        keyboardType="numeric"
+        maxLength={8}
+        value={cep}
+        onChangeText={(texto) => setCep(texto.replace(/\D/g, ''))}
+      />
 
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
+      <TouchableOpacity style={styles.boton} onPress={buscar}>
+        <Text style={styles.texto}>Buscar código postal</Text>
+      </TouchableOpacity>
 
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
+      {error !== '' && <Text style={styles.texto}>{error}</Text>}
 
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      {datos && (
+        <View style={styles.datos}>
+          <Text style={styles.texto}>Dirección: {datos.logradouro}</Text>
+          <Text style={styles.texto}>Barrio: {datos.bairro}</Text>
+          <Text style={styles.texto}>Ciudad: {datos.localidade}</Text>
+          <Text style={styles.texto}>Estado (UF): {datos.uf}</Text>
+        </View>
+      )}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
-  },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
-  },
+  box: { flex: 1, justifyContent: 'center', padding: 20 },
+  titulo: { fontSize: 16, marginBottom: 15 },
+  input: { borderWidth: 1, padding: 8, marginBottom: 15, fontSize: 14 },
+  boton: { borderWidth: 1, padding: 8, alignItems: 'center' },
+  texto: { fontSize: 14 },
+  datos: { marginTop: 15 },
 });
